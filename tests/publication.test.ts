@@ -40,6 +40,13 @@ describe('public repository boundaries', () => {
       'EXPO_PUBLIC_LUNCH_MONEY_CLIENT_ID=YOUR_PUBLIC_CLIENT_ID',
     )
     expect(text).not.toMatch(/CLIENT_SECRET|ACCESS_TOKEN|REFRESH_TOKEN/)
+    expect(text).toMatch(
+      /^# EXPO_PUBLIC_LUNCH_MONEY_API_BASE_URL=https:\/\/api\.lunchmoney\.dev$/m,
+    )
+    expect(text).toMatch(
+      /^# EXPO_PUBLIC_LUNCH_MONEY_OAUTH_BASE_URL=https:\/\/api\.lunchmoney\.app$/m,
+    )
+    expect(text).not.toMatch(/^EXPO_PUBLIC_LUNCH_MONEY_(API|OAUTH)_BASE_URL=/m)
   })
 
   it('uses IPv4 localhost for the iOS Simulator development client', () => {

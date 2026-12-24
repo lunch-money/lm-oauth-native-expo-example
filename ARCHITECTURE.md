@@ -5,7 +5,7 @@ This repository is a native public-client sample. It is independently runnable a
 ```text
 React Native screen (no credentials in state)
   -> OAuth workflow
-     -> discovery at configured API base URL
+     -> discovery at the configured OAuth issuer
      -> expo-auth-session + system browser
      -> SecureStore pending attempt {state, verifier, redirect, timestamps}
      -> one-time callback validation + public code exchange

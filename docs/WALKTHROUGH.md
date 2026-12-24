@@ -148,17 +148,28 @@ export EXPO_PUBLIC_LUNCH_MONEY_CLIENT_ID=YOUR_PUBLIC_CLIENT_ID
 export EXPO_PUBLIC_LUNCH_MONEY_REDIRECT_URI='app.lunchmoney.nativeexpo:/oauth/callback'
 ```
 
-The API base URL defaults to the production API at
-`https://api.lunchmoney.dev`. If you are testing a feature in a beta or alpha
-environment, set `EXPO_PUBLIC_LUNCH_MONEY_API_BASE_URL` to the exact URL supplied
-by Lunch Money support. The client registration and API base URL must belong to
-the same environment.
+Leave both URL settings unset for production. The sample discovers OAuth
+endpoints at `https://api.lunchmoney.app` and sends v2 API calls to
+`https://api.lunchmoney.dev`.
 
-Ordinary users should not set either an API override or a loopback exception.
-When Lunch Money support directs you to test against an API server running on
-the same development machine, set both values:
+For a Lunch Money preview environment such as alpha or beta, a Lunch Money team
+member will usually provide the API origin and OAuth issuer. Register your test
+client with that issuer. Override each setting that differs from production. If
+the team gives you one preview URL for both services, set both variables to that
+URL.
+
+For beta, use these settings.
 
 ```sh
+export EXPO_PUBLIC_LUNCH_MONEY_OAUTH_BASE_URL='https://api-beta.lunchmoney.app'
+export EXPO_PUBLIC_LUNCH_MONEY_API_BASE_URL='https://api-beta.lunchmoney.dev'
+```
+
+If Lunch Money asks you to test with both services on the same development
+machine, set both origins and enable loopback HTTP.
+
+```sh
+export EXPO_PUBLIC_LUNCH_MONEY_OAUTH_BASE_URL='http://localhost:3002'
 export EXPO_PUBLIC_LUNCH_MONEY_API_BASE_URL='http://localhost:3002'
 export EXPO_PUBLIC_LUNCH_MONEY_ALLOW_LOOPBACK_HTTP='true'
 ```
@@ -390,13 +401,12 @@ covered here, use Expo's official [environment setup guide](https://docs.expo.de
 
 #### `Public OAuth configuration is missing or invalid`
 
-This error occurs before the app makes a network request. Confirm that all
-the client ID and redirect URI from step 3 are available in the shell that runs
-`npm run ios`, or in the local environment file described there. If you set an
-API base URL override, confirm that it is available there as well.
+This error occurs before the app makes a network request. Confirm that the
+client ID and redirect URI from step 3 are available in the shell that runs
+`npm run ios` or in the local environment file described there. If you set an
+API or OAuth URL override, confirm that it is available there too.
 
-An API base URL override must be the approved absolute **HTTPS** URL supplied
-for the Lunch Money client. The only exception is a support-directed local
+API and OAuth overrides must use absolute **HTTPS** URLs. The only exception is a support-directed local
 server at `localhost`, `127.0.0.1`, or `[::1]`, which also requires
 `EXPO_PUBLIC_LUNCH_MONEY_ALLOW_LOOPBACK_HTTP=true`. The flag never permits a
 remote HTTP origin. The redirect URI must be exactly
@@ -464,9 +474,8 @@ script advertises and listens on IPv4 localhost; the development-client URL
 should use `127.0.0.1`, not a LAN address such as `192.0.0.2`. Choosing another
 local port when `8081` is occupied is supported.
 
-This Metro URL is separate from `EXPO_PUBLIC_LUNCH_MONEY_API_BASE_URL`. The
-loopback API opt-in controls calls made by the loaded sample; it cannot fix a
-development client that has not loaded the JavaScript bundle yet.
+The sample’s API and OAuth URL settings apply after the app loads. For a Metro
+connection issue, check the Metro URL in the development client.
 
 #### `pod` is not found
 

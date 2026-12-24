@@ -3,6 +3,7 @@ import { SafeOAuthError } from './errors'
 import type { AuthorizationServerMetadata, OAuthConfiguration } from './types'
 
 export const DEFAULT_API_BASE_URL = 'https://api.lunchmoney.dev'
+export const DEFAULT_OAUTH_BASE_URL = 'https://api.lunchmoney.app'
 
 function isLoopbackHttp(url: URL): boolean {
   return (
@@ -32,6 +33,7 @@ export function parseConfiguration(input: {
   allowLoopbackHttp?: boolean
   apiBaseUrl?: string
   clientId?: string
+  oauthBaseUrl?: string
   redirectUri?: string
 }): OAuthConfiguration {
   if (!input.clientId?.trim())
@@ -39,21 +41,16 @@ export function parseConfiguration(input: {
   if (!input.redirectUri)
     throw configurationError('The OAuth redirect URI is missing.')
 
-  let apiBaseUrl: URL
-  try {
-    apiBaseUrl = new URL(input.apiBaseUrl?.trim() || DEFAULT_API_BASE_URL)
-  } catch {
-    throw configurationError(
-      'The Lunch Money API base URL must be an absolute HTTPS URL.',
-    )
-  }
-  if (
-    apiBaseUrl.protocol !== 'https:' &&
-    !(input.allowLoopbackHttp && isLoopbackHttp(apiBaseUrl))
+  const apiBaseUrl = parseBaseUrl(
+    input.apiBaseUrl?.trim() || DEFAULT_API_BASE_URL,
+    'API',
+    input.allowLoopbackHttp,
   )
-    throw configurationError(
-      'The Lunch Money API base URL must use HTTPS unless support-directed loopback HTTP is explicitly enabled.',
-    )
+  const oauthBaseUrl = parseBaseUrl(
+    input.oauthBaseUrl?.trim() || DEFAULT_OAUTH_BASE_URL,
+    'OAuth',
+    input.allowLoopbackHttp,
+  )
 
   let redirect: URL
   try {
@@ -68,12 +65,33 @@ export function parseConfiguration(input: {
 
   return {
     allowLoopbackHttp: Boolean(
-      input.allowLoopbackHttp && isLoopbackHttp(apiBaseUrl),
+      input.allowLoopbackHttp && isLoopbackHttp(oauthBaseUrl),
     ),
     apiBaseUrl,
     clientId: input.clientId,
+    oauthBaseUrl,
     redirectUri: redirect.toString(),
   }
+}
+
+function parseBaseUrl(
+  value: string,
+  service: 'API' | 'OAuth',
+  allowLoopbackHttp = false,
+): URL {
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    throw configurationError(
+      `The Lunch Money ${service} base URL must be an absolute HTTPS URL.`,
+    )
+  }
+  if (url.protocol !== 'https:' && !(allowLoopbackHttp && isLoopbackHttp(url)))
+    throw configurationError(
+      `The Lunch Money ${service} base URL must use HTTPS unless support-directed loopback HTTP is explicitly enabled.`,
+    )
+  return url
 }
 
 function configurationError(message: string): SafeOAuthError {
@@ -83,16 +101,16 @@ function configurationError(message: string): SafeOAuthError {
 /**
  * Ask Lunch Money which URLs the app should use for sign-in, token requests,
  * and revocation. Call this before opening the browser instead of hard-coding
- * those URLs. Returns only validated HTTPS endpoints and throws an error that is
- * safe to show on screen.
+ * those URLs. HTTPS is required unless loopback HTTP was enabled for the
+ * OAuth origin. Failures return an error that is safe to show on screen.
  */
 export async function discoverAuthorizationServer(
-  apiBaseUrl: URL,
+  oauthBaseUrl: URL,
   fetcher: typeof fetch = fetch,
   allowLoopbackHttp = false,
 ): Promise<AuthorizationServerMetadata> {
   try {
-    const url = new URL('/.well-known/oauth-authorization-server', apiBaseUrl)
+    const url = new URL('/.well-known/oauth-authorization-server', oauthBaseUrl)
     const response = await fetcher(url, {
       headers: { Accept: 'application/json' },
     })

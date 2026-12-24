@@ -14,6 +14,7 @@ export interface OAuthConfiguration {
   allowLoopbackHttp?: boolean
   apiBaseUrl: URL
   clientId: string
+  oauthBaseUrl: URL
   redirectUri: string
 }
 

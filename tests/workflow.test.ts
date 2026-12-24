@@ -46,6 +46,7 @@ describe('native OAuth workflow callback coordination', () => {
       configuration: {
         apiBaseUrl: new URL('https://api.test'),
         clientId: 'fake-client',
+        oauthBaseUrl: new URL('https://oauth.test'),
         redirectUri: fakeAttempt.redirectUri,
       },
       credentialStore: store,
@@ -101,7 +102,7 @@ describe('native OAuth workflow callback coordination', () => {
     const callbackUrl = `${fakeAttempt.redirectUri}?code=fake-code&state=${fakeAttempt.state}`
     const fetcher = jest.fn(async (input: RequestInfo | URL) => {
       const url = requestUrl(input)
-      if (url.endsWith('/.well-known/oauth-authorization-server'))
+      if (url === 'https://oauth.test/.well-known/oauth-authorization-server')
         return Response.json({
           authorization_endpoint: 'https://oauth.test/authorize',
           token_endpoint: 'https://oauth.test/token',
@@ -109,7 +110,7 @@ describe('native OAuth workflow callback coordination', () => {
           code_challenge_methods_supported: ['S256'],
           token_endpoint_auth_methods_supported: ['none'],
         })
-      if (url.endsWith('/v2/me'))
+      if (url === 'https://api.test/v2/me')
         return Response.json({
           name: 'Demo User',
           email: 'user@example.test',
@@ -141,6 +142,7 @@ describe('native OAuth workflow callback coordination', () => {
       configuration: {
         apiBaseUrl: new URL('https://api.test'),
         clientId: 'fake-client',
+        oauthBaseUrl: new URL('https://oauth.test'),
         redirectUri: fakeAttempt.redirectUri,
       },
       credentialStore: store,
@@ -154,6 +156,11 @@ describe('native OAuth workflow callback coordination', () => {
       lunchMoneyUserName: 'Demo User',
       visibleBudgetCount: 1,
     })
+    expect(fetcher.mock.calls.map(([input]) => requestUrl(input))).toEqual([
+      'https://oauth.test/.well-known/oauth-authorization-server',
+      'https://oauth.test/token',
+      'https://api.test/v2/me',
+    ])
   })
 
   it('keeps the previous stored connection when a new authorization cannot identify the account', async () => {
@@ -198,6 +205,7 @@ describe('native OAuth workflow callback coordination', () => {
       configuration: {
         apiBaseUrl: new URL('https://api.test'),
         clientId: 'fake-client',
+        oauthBaseUrl: new URL('https://oauth.test'),
         redirectUri: fakeAttempt.redirectUri,
       },
       credentialStore: store,
@@ -273,6 +281,7 @@ describe('native OAuth workflow callback coordination', () => {
       configuration: {
         apiBaseUrl: new URL('https://api.test'),
         clientId: 'fake-client',
+        oauthBaseUrl: new URL('https://oauth.test'),
         redirectUri: fakeAttempt.redirectUri,
       },
       credentialStore: store,
@@ -417,6 +426,7 @@ describe('native OAuth workflow callback coordination', () => {
         configuration: {
           apiBaseUrl: new URL('https://api.test'),
           clientId: 'fake-client',
+          oauthBaseUrl: new URL('https://oauth.test'),
           redirectUri: fakeAttempt.redirectUri,
         },
         credentialStore: store,

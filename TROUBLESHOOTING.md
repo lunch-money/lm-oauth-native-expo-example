@@ -3,12 +3,18 @@
 ## Configuration is missing
 
 Set the public client ID and redirect URI shown in
-[`env.example`](env.example). The API base URL is optional and defaults to
-the Lunch Money production API. Inspect local configuration yourself; never
-paste tokens or credential-file contents into logs or support requests. For
+[`env.example`](env.example). Inspect local configuration yourself and keep
+tokens and credential-file contents out of logs and support requests. For
 validation requirements and restart instructions, see
 [`Public OAuth configuration is missing or invalid`](docs/WALKTHROUGH.md#public-oauth-configuration-is-missing-or-invalid)
 in the walkthrough.
+
+## Preview connection fails
+
+If you’re testing in alpha or beta, use the URLs supplied by your Lunch Money
+contact. Check `EXPO_PUBLIC_LUNCH_MONEY_OAUTH_BASE_URL` if OAuth discovery fails,
+or `EXPO_PUBLIC_LUNCH_MONEY_API_BASE_URL` if OAuth succeeds but `GET /v2/me` can’t
+connect.
 
 ## Stop iOS Simulator completely
 
