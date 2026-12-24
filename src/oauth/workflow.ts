@@ -81,7 +81,7 @@ export function createNativeOAuthWorkflow(dependencies: {
      */
     async authorize(): Promise<AuthorizationResult> {
       const metadata = await discoverAuthorizationServer(
-        configuration.apiBaseUrl,
+        configuration.oauthBaseUrl,
         fetcher,
         configuration.allowLoopbackHttp,
       )
@@ -127,7 +127,7 @@ export function createNativeOAuthWorkflow(dependencies: {
           knownTokenEndpoint ??
           (
             await discoverAuthorizationServer(
-              configuration.apiBaseUrl,
+              configuration.oauthBaseUrl,
               fetcher,
               configuration.allowLoopbackHttp,
             )
@@ -184,7 +184,7 @@ export function createNativeOAuthWorkflow(dependencies: {
      */
     async refresh(): Promise<RefreshResult> {
       const metadata = await discoverAuthorizationServer(
-        configuration.apiBaseUrl,
+        configuration.oauthBaseUrl,
         fetcher,
         configuration.allowLoopbackHttp,
       )
@@ -206,7 +206,7 @@ export function createNativeOAuthWorkflow(dependencies: {
     async revoke(): Promise<void> {
       const credential = await loadCredential(credentialStore, clock)
       const metadata = await discoverAuthorizationServer(
-        configuration.apiBaseUrl,
+        configuration.oauthBaseUrl,
         fetcher,
         configuration.allowLoopbackHttp,
       )

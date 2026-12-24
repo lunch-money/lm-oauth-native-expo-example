@@ -1,5 +1,4 @@
 import {
-  DEFAULT_API_BASE_URL,
   discoverAuthorizationServer,
   parseConfiguration,
 } from '../src/oauth/configuration'
@@ -81,52 +80,109 @@ describe('configuration and discovery', () => {
     ).toBe('public-client')
   })
 
-  it('defaults the API base URL to the Lunch Money production API', () => {
-    expect(
-      parseConfiguration({
+  it.each([
+    {
+      name: 'production defaults',
+      overrides: {},
+      apiOrigin: 'https://api.lunchmoney.dev',
+      oauthOrigin: 'https://api.lunchmoney.app',
+    },
+    {
+      name: 'an API-only override',
+      overrides: { apiBaseUrl: 'https://api.test' },
+      apiOrigin: 'https://api.test',
+      oauthOrigin: 'https://api.lunchmoney.app',
+    },
+    {
+      name: 'an OAuth-only override',
+      overrides: { oauthBaseUrl: 'https://oauth.test' },
+      apiOrigin: 'https://api.lunchmoney.dev',
+      oauthOrigin: 'https://oauth.test',
+    },
+    {
+      name: 'two preview overrides',
+      overrides: {
+        apiBaseUrl: 'https://api-beta.lunchmoney.dev',
+        oauthBaseUrl: 'https://api-beta.lunchmoney.app',
+      },
+      apiOrigin: 'https://api-beta.lunchmoney.dev',
+      oauthOrigin: 'https://api-beta.lunchmoney.app',
+    },
+  ])(
+    'resolves $name independently',
+    ({ overrides, apiOrigin, oauthOrigin }) => {
+      const configuration = parseConfiguration({
+        ...overrides,
         clientId: 'public-client',
         redirectUri: 'app.example.native:/oauth/callback',
-      }).apiBaseUrl.toString(),
-    ).toBe(`${DEFAULT_API_BASE_URL}/`)
-  })
+      })
+
+      expect(configuration.apiBaseUrl.origin).toBe(apiOrigin)
+      expect(configuration.oauthBaseUrl.origin).toBe(oauthOrigin)
+    },
+  )
 
   it.each([
     'http://localhost:3002',
     'http://127.0.0.1:3002',
     'http://[::1]:3002',
-  ])('permits support-directed loopback HTTP at %s', (apiBaseUrl) => {
-    expect(
-      parseConfiguration({
-        allowLoopbackHttp: true,
-        apiBaseUrl,
-        clientId: 'public-client',
-        redirectUri: 'app.example.native:/oauth/callback',
-      }).apiBaseUrl.toString(),
-    ).toBe(`${apiBaseUrl}/`)
+  ])('permits support-directed loopback HTTP at %s', (origin) => {
+    const configuration = parseConfiguration({
+      allowLoopbackHttp: true,
+      apiBaseUrl: origin,
+      oauthBaseUrl: origin,
+      clientId: 'public-client',
+      redirectUri: 'app.example.native:/oauth/callback',
+    })
+
+    expect(configuration.apiBaseUrl.origin).toBe(origin)
+    expect(configuration.oauthBaseUrl.origin).toBe(origin)
+    expect(configuration.allowLoopbackHttp).toBe(true)
   })
 
-  it('does not permit loopback HTTP without the explicit opt-in', () => {
+  it('keeps OAuth discovery on HTTPS when only the API uses loopback HTTP', () => {
+    const configuration = parseConfiguration({
+      allowLoopbackHttp: true,
+      apiBaseUrl: 'http://localhost:3002',
+      clientId: 'public-client',
+      redirectUri: 'app.example.native:/oauth/callback',
+    })
+
+    expect(configuration.oauthBaseUrl.origin).toBe('https://api.lunchmoney.app')
+    expect(configuration.allowLoopbackHttp).toBe(false)
+  })
+
+  it.each([
+    ['apiBaseUrl', 'API'],
+    ['oauthBaseUrl', 'OAuth'],
+  ])(
+    'rejects loopback HTTP in %s without the explicit opt-in',
+    (key, service) => {
+      expect(() =>
+        parseConfiguration({
+          [key]: 'http://localhost:3002',
+          clientId: 'public-client',
+          redirectUri: 'app.example.native:/oauth/callback',
+        }),
+      ).toThrow(
+        `The Lunch Money ${service} base URL must use HTTPS unless support-directed loopback HTTP is explicitly enabled.`,
+      )
+    },
+  )
+
+  it.each([
+    ['apiBaseUrl', 'API'],
+    ['oauthBaseUrl', 'OAuth'],
+  ])('rejects remote HTTP in %s with the loopback opt-in', (key, service) => {
     expect(() =>
       parseConfiguration({
-        apiBaseUrl: 'http://localhost:3002',
+        allowLoopbackHttp: true,
+        [key]: 'http://api.test',
         clientId: 'public-client',
         redirectUri: 'app.example.native:/oauth/callback',
       }),
     ).toThrow(
-      'The Lunch Money API base URL must use HTTPS unless support-directed loopback HTTP is explicitly enabled.',
-    )
-  })
-
-  it('does not permit remote HTTP with the loopback opt-in', () => {
-    expect(() =>
-      parseConfiguration({
-        allowLoopbackHttp: true,
-        apiBaseUrl: 'http://api.test',
-        clientId: 'public-client',
-        redirectUri: 'app.example.native:/oauth/callback',
-      }),
-    ).toThrow(
-      'The Lunch Money API base URL must use HTTPS unless support-directed loopback HTTP is explicitly enabled.',
+      `The Lunch Money ${service} base URL must use HTTPS unless support-directed loopback HTTP is explicitly enabled.`,
     )
   })
 

@@ -24,10 +24,8 @@ verifies revocation before deleting a credential. This directory may import
 Expo's OAuth adapter, but it cannot import React, styling, routing, or
 [`src/scaffolding`](../scaffolding/README.md).
 
-The official `@lunch-money/lunch-money-js-v2` SDK creates the authenticated API
-request, parses successful JSON, and reports API failures. Generated TypeScript
-types do not check a response while the app is running, so
-[`lunch-money-api.ts`](lunch-money-api.ts) also verifies that every user property
-needed by this sample is present. It returns the SDK's `User` object, accepts
-additional response properties, and never copies response data into an error or
-diagnostic log.
+The [Lunch Money SDK](https://github.com/lunch-money/lunch-money-js-v2) calls
+`GET /v2/me` with the access token. The sample checks that the expected profile
+fields are present, then uses `id` and `account_id` to identify the Lunch Money
+user and budget before saving the connection. If the request fails or an expected
+field is missing, the app shows an error.
